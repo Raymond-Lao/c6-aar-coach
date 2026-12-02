@@ -1,0 +1,18 @@
+# 本地/系统文件
+.DS_Store
+Thumbs.db
+*.log
+
+# 依赖与构建产物（本项目无构建步骤）
+node_modules/
+dist/
+build/
+
+# 编辑器配置
+.vscode/
+.idea/
+*.swp
+
+# 本地测试脚本与截图（交付物放在资料包根目录）
+_tools/
+*.local.png

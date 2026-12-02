@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="把挑战要求和交付内容贴进来，AI 按评分标准逐项打分、找证据、排改进优先级，并生成 AAR 复盘报告。" />
+  <title>挑战复盘官 · AI 评分与 AAR 教练</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233659e8'/%3E%3Cpath d='M8 23 16 7l8 16-8-4-8 4Z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+  <!-- 官方 @tencent-ai/workbuddy-cloud-sdk@dev 的浏览器构建，内置到项目以保证离线可用与首屏速度 -->
+  <script src="./vendor/workbuddy-cloud-sdk.global.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" aria-label="挑战复盘官首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 17.5 12 4l7 13.5-7-3.2-7 3.2Z" fill="currentColor"/><path d="M8.2 19.5h7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </span>
+        <span>挑战复盘官</span>
+      </a>
+      <nav class="topnav" aria-label="页面导航">
+        <a href="#how">怎么用</a>
+        <a href="#workspace">开始复盘</a>
+        <a href="#faq">常见问题</a>
+      </nav>
+      <span class="topbar-badge">AI 实时分析 · 无需登录</span>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">EduSeed 挑战专用 · AI 复盘工作流</p>
+        <h1>交完作业，不知道自己<br /><em>到底差在哪？</em></h1>
+        <p class="hero-sub">把挑战要求和你的交付内容贴进来。AI 按评分标准逐项打分、指出证据和缺口，排出改进顺序，最后直接生成一份能提交的 AAR 复盘。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#workspace">开始免费复盘 <span aria-hidden="true">↓</span></a>
+          <button class="btn btn-ghost" id="heroSample" type="button">先看一眼示例</button>
+        </div>
+        <p class="hero-note" id="cloudState" role="status">正在连接 AI 服务…</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-card art-card-back">
+          <span class="art-line short"></span><span class="art-line"></span><span class="art-line mid"></span>
+        </div>
+        <div class="art-card art-card-front">
+          <div class="art-head"><span class="art-dot"></span><span class="art-dot"></span><span class="art-dot"></span></div>
+          <div class="art-score">86<span>/100</span></div>
+          <div class="art-bars"><i style="--w:92%"></i><i style="--w:74%"></i><i style="--w:88%"></i><i style="--w:81%"></i></div>
+          <div class="art-tag">AAR 已生成 ✓</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="how" id="how">
+      <div class="section-head">
+        <p class="eyebrow">30 秒看懂</p>
+        <h2>三步，把"感觉还行"变成"有据可依"</h2>
+      </div>
+      <div class="steps">
+        <article class="step"><span class="step-no">01</span><h3>贴材料</h3><p>挑战要求 / 评分标准 + 你写了什么、做了什么，原样粘贴即可。</p></article>
+        <article class="step"><span class="step-no">02</span><h3>等 AI 拆解</h3><p>四步工作流依次跑：读标准 → 找证据 → 排优先级 → 写复盘。</p></article>
+        <article class="step"><span class="step-no">03</span><h3>拿报告</h3><p>看分数和缺口，导出 Markdown，直接改交付物或写进 AAR。</p></article>
+      </div>
+    </section>
+
+    <section class="workspace" id="workspace">
+      <div class="section-head">
+        <p class="eyebrow">开始使用</p>
+        <h2>你的材料，你的复盘</h2>
+        <p class="section-sub">内容只在本次分析中使用。请勿粘贴手机号、密码等敏感信息。</p>
+      </div>
+
+      <div class="work-grid">
+        <div class="panel input-panel">
+          <div class="panel-head">
+            <h3>输入区</h3>
+            <button class="link-btn" id="sampleBtn" type="button">一键填入示例</button>
+          </div>
+
+          <label class="field">
+            <span class="field-title">挑战名称 <small>选填</small></span>
+            <input id="challengeName" type="text" maxlength="80" placeholder="例如：C6 Web Application" />
+          </label>
+
+          <label class="field">
+            <span class="field-title">评分标准 / 挑战要求 <b>*</b><span class="counter" id="rubricCount">0 字</span></span>
+            <textarea id="rubricInput" rows="8" maxlength="16000" placeholder="把 CHALLENGE.md 的评分维度、硬性要求、检查清单贴进来。越具体，评分越准。"></textarea>
+          </label>
+
+          <label class="field">
+            <span class="field-title">我的交付内容 <b>*</b><span class="counter" id="deliverCount">0 字</span></span>
+            <textarea id="deliverInput" rows="10" maxlength="16000" placeholder="把你做的内容、链接、截图说明、过程记录贴进来。没有做的也要写清楚，AI 会标成缺口。"></textarea>
+          </label>
+
+          <label class="field">
+            <span class="field-title">我自己的判断 <small>选填</small></span>
+            <textarea id="selfInput" rows="3" maxlength="4000" placeholder="自评分数、卡住的地方、想重点改进的部分……"></textarea>
+          </label>
+
+          <div class="input-actions">
+            <button class="btn btn-primary btn-wide" id="runBtn" type="button">开始 AI 复盘</button>
+            <button class="btn btn-outline" id="stopBtn" type="button" hidden>停止生成</button>
+            <button class="btn btn-ghost" id="clearBtn" type="button">清空</button>
+          </div>
+          <p class="hint" id="hint">示例数据来自真实的 C6 挑战要求，点一下就能试。</p>
+        </div>
+
+        <div class="panel result-panel">
+          <div class="panel-head">
+            <h3>复盘结果</h3>
+            <span class="status-pill" id="statusPill">等待输入</span>
+          </div>
+
+          <div class="workflow" id="workflow" aria-label="AI 工作流进度">
+            <div class="wf-step" data-step="1"><span class="wf-dot">1</span><span>读懂评分标准</span></div>
+            <div class="wf-step" data-step="2"><span class="wf-dot">2</span><span>对照证据打分</span></div>
+            <div class="wf-step" data-step="3"><span class="wf-dot">3</span><span>排改进优先级</span></div>
+            <div class="wf-step" data-step="4"><span class="wf-dot">4</span><span>生成 AAR 复盘</span></div>
+          </div>
+
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon" aria-hidden="true">◎</div>
+            <h4>结果会显示在这里</h4>
+            <p>填好左边两项，点"开始 AI 复盘"。整个过程通常 20–60 秒。</p>
+          </div>
+
+          <div class="error-state" id="errorState" hidden>
+            <h4>这次没跑通</h4>
+            <p id="errorText"></p>
+            <button class="btn btn-outline" id="retryBtn" type="button">再试一次</button>
+          </div>
+
+          <div class="report" id="report" hidden>
+            <div class="score-hero">
+              <div class="score-ring" id="scoreRing"><span id="scoreValue">--</span><small>/100</small></div>
+              <div class="score-copy">
+                <p class="eyebrow" id="challengeLabel">复盘结果</p>
+                <h3 id="verdict">—</h3>
+                <p class="score-meta" id="scoreMeta">—</p>
+              </div>
+            </div>
+
+            <div class="tabs" role="tablist" aria-label="报告分区">
+              <button class="tab active" data-tab="scores" role="tab" aria-selected="true" type="button">逐项评分</button>
+              <button class="tab" data-tab="actions" role="tab" aria-selected="false" type="button">改进清单</button>
+              <button class="tab" data-tab="aar" role="tab" aria-selected="false" type="button">AAR 复盘</button>
+            </div>
+
+            <div class="tab-content active" id="tab-scores" role="tabpanel">
+              <div id="scoreList" class="score-list"></div>
+            </div>
+            <div class="tab-content" id="tab-actions" role="tabpanel">
+              <div id="actionList" class="action-list"></div>
+              <h4 class="subhead">建议追问清单（答辩 / 互评可用）</h4>
+              <ul id="questionList" class="question-list"></ul>
+            </div>
+            <div class="tab-content" id="tab-aar" role="tabpanel">
+              <div id="aarBox" class="aar-box"></div>
+            </div>
+
+            <div class="report-actions">
+              <button class="btn btn-primary" id="exportBtn" type="button">导出 Markdown 报告</button>
+              <button class="btn btn-outline" id="copyBtn" type="button">复制结论</button>
+              <button class="btn btn-ghost" id="printBtn" type="button">打印 / 存 PDF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq" id="faq">
+      <div class="section-head"><p class="eyebrow">常见问题</p><h2>用之前，你可能想问</h2></div>
+      <div class="faq-grid">
+        <details open><summary>评分准不准？会不会瞎编？</summary><p>AI 只根据你贴的材料判断，材料里没有的内容会标成"未见证据"而不是脑补。你贴得越具体，结论越有用。它是复盘教练，不是官方评委。</p></details>
+        <details><summary>需要注册登录吗？要 API Key 吗？</summary><p>都不需要。打开页面、贴材料、点按钮就能用。AI 能力由本站统一提供，访客无需自己配置密钥。</p></details>
+        <details><summary>我的材料会被保存吗？</summary><p>应用不提供账号或历史记录功能，刷新页面内容就重置。请不要粘贴手机号、身份证号、密码等敏感信息。</p></details>
+        <details><summary>手机上能用吗？可以导出吗？</summary><p>可以。页面适配手机浏览器，结果可一键导出 Markdown，也可以用浏览器打印成 PDF。</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div><strong>挑战复盘官</strong> · 一个把 AI 用在真实流程里的 Web App</div>
+    <div>C6 Web Application · 2026</div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="./cloud-config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
